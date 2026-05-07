@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+
+# Tool config
+.opencode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output (root-level only, examples/ is tracked)
+/*.png
+/*.jpg
+/*.svg
