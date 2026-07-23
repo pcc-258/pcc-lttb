@@ -17,6 +17,12 @@ env/
 # Tool config
 .opencode/
 
+# Test / coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+
 # OS
 .DS_Store
 Thumbs.db
