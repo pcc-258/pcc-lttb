@@ -53,7 +53,13 @@ def main() -> None:
         help="overlay=原始与 LTTB 叠在同一张图；stack=上下两幅、共用 Y 范围",
     )
     args = parser.parse_args()
+    try:
+        _run(args)
+    except (FileNotFoundError, OSError, ValueError, RuntimeError) as error:
+        raise SystemExit(f"错误：{error}") from error
 
+
+def _run(args: argparse.Namespace) -> None:
     series_list = load_matrix_from_path(args.input)
     print(f"共 {len(series_list)} 条序列")
     if not series_list:

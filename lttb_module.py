@@ -17,6 +17,12 @@ def downsample_points(points: np.ndarray, target_count: int) -> np.ndarray:
     """
     if points.size == 0:
         return points
+    if points.ndim != 2 or points.shape[1] != 2:
+        raise ValueError(
+            f"points 形状应为 (n, 2)，实际为 {points.shape}"
+        )
+    if not np.all(np.isfinite(points)):
+        raise ValueError("points 含非有限值（NaN/Inf），无法进行 LTTB 抽稀。")
     target_count = max(3, min(int(target_count), points.shape[0]))
     if points.shape[0] <= 3:
         return np.asarray(points, dtype=np.float64).copy()

@@ -65,10 +65,14 @@ def segments_from_ruptures(
     predict 返回的 breakpoints 以「每段结束后的下一索引」形式给出，末项为 n。
     penalty 为 None 时使用内置较大启发式以减少碎段。
     """
+    if points.ndim != 2 or points.shape[1] != 2:
+        raise ValueError(f"points 形状应为 (n, 2)，实际为 {points.shape}")
     values = np.asarray(points[:, 1], dtype=np.float64)
     count = len(values)
     if count == 0:
         return []
+    if not np.all(np.isfinite(values)):
+        raise ValueError("数值序列含非有限值（NaN/Inf），无法进行变点检测。")
     if count == 1:
         return [ValueSegment(0, 0)]
 
