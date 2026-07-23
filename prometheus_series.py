@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import numpy as np
 import requests
@@ -66,6 +67,11 @@ def fetch_matrix_range(
 
     base_url: 例如 https://prom.example.com（不要带末尾路径）
     """
+    parsed = urlparse(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(
+            "base_url 必须是带 http/https 协议的绝对 URL，例如 https://prom.example.com"
+        )
     url = base_url.rstrip("/") + "/api/v1/query_range"
     params = {
         "query": query,
