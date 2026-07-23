@@ -6,11 +6,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any
 
 import numpy as np
 import ruptures as rpt
+
+from time_utils import unix_to_utc_datetime
 
 
 @dataclass(frozen=True)
@@ -18,11 +19,13 @@ class ValueSegment:
     start_index: int
     end_index: int
 
+    def slice(self, array: np.ndarray) -> np.ndarray:
+        """取出该闭区间段对应的子数组（含首尾索引）。"""
+        return array[self.start_index : self.end_index + 1]
+
 
 def _format_utc_seconds(seconds: float) -> str:
-    return datetime.fromtimestamp(float(seconds), tz=timezone.utc).strftime(
-        "%Y-%m-%d %H:%M:%S UTC"
-    )
+    return unix_to_utc_datetime(seconds).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def _format_duration_human(total_seconds: float) -> str:
@@ -104,8 +107,7 @@ def merge_segments_by_mean(
     values = points[:, 1]
 
     def mean_for(segment: ValueSegment) -> float:
-        chunk = values[segment.start_index : segment.end_index + 1]
-        return float(np.mean(chunk))
+        return float(np.mean(segment.slice(values)))
 
     merged: list[ValueSegment] = []
     current = segments[0]
@@ -135,7 +137,7 @@ def merge_segments_to_count(
     working = list(segments)
 
     def segment_mean(segment: ValueSegment) -> float:
-        return float(np.mean(values[segment.start_index : segment.end_index + 1]))
+        return float(np.mean(segment.slice(values)))
 
     while len(working) > max_segments:
         best_index = 0
@@ -186,7 +188,7 @@ def describe_segments_zh(
     for order, segment in enumerate(segments, start=1):
         start_time = float(times[segment.start_index])
         end_time = float(times[segment.end_index])
-        chunk = values[segment.start_index : segment.end_index + 1]
+        chunk = segment.slice(values)
         mean_v = float(np.mean(chunk))
         min_v = float(np.min(chunk))
         max_v = float(np.max(chunk))
@@ -234,8 +236,8 @@ def build_semantic_json(
     times = points[:, 0]
     segment_payload = []
     for segment in segments:
-        chunk_v = values[segment.start_index : segment.end_index + 1]
-        chunk_t = times[segment.start_index : segment.end_index + 1]
+        chunk_v = segment.slice(values)
+        chunk_t = segment.slice(times)
         segment_payload.append(
             {
                 "start_time_utc": _format_utc_seconds(float(chunk_t[0])),
@@ -257,9 +259,12 @@ def build_semantic_json(
     }
 
 
-def metric_title_string(metric: dict[str, Any]) -> str:
+def metric_title_string(metric: dict[str, Any], max_length: int | None = None) -> str:
     parts = [f'{key}="{value}"' for key, value in sorted(metric.items())]
-    return "{" + ", ".join(parts) + "}"
+    title = "{" + ", ".join(parts) + "}"
+    if max_length is not None and len(title) > max_length:
+        title = title[: max_length - 3] + "..."
+    return title
 
 
 def summarize_series(

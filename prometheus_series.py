@@ -82,3 +82,22 @@ def fetch_matrix_range(
 def points_from_series_entry(entry: dict[str, Any]) -> np.ndarray:
     """单条 result 元素 → (n,2) 点列。"""
     return values_to_points(entry.get("values") or [])
+
+
+def select_series(
+    series_list: list[dict[str, Any]],
+    index: int,
+) -> tuple[dict[str, Any], np.ndarray]:
+    """
+    从 result 列表中按下标取一条序列，返回 (metric 标签, (n,2) 点列)。
+
+    列表为空或下标越界时抛出 IndexError，调用方（CLI）可转成友好的退出信息。
+    """
+    count = len(series_list)
+    if count == 0:
+        raise IndexError("result 为空，没有可绘制的序列")
+    if index < 0 or index >= count:
+        raise IndexError(f"series 下标越界，有效范围 0..{count - 1}")
+    entry = series_list[index]
+    metric = entry.get("metric") or {}
+    return metric, points_from_series_entry(entry)

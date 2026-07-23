@@ -4,7 +4,7 @@ Grafana 风格 LTTB 对比图：仅依赖 matplotlib，与语义模块无关。
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import timezone
 from pathlib import Path
 
 import matplotlib.dates as mdates
@@ -12,12 +12,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.dates import DateFormatter
 
+from time_utils import unix_to_utc_datetime
+
 
 def unix_seconds_to_matplotlib_dates(seconds_array: np.ndarray) -> np.ndarray:
-    datetimes = [
-        datetime.fromtimestamp(float(seconds), tz=timezone.utc)
-        for seconds in seconds_array
-    ]
+    datetimes = [unix_to_utc_datetime(seconds) for seconds in seconds_array]
     return mdates.date2num(datetimes)
 
 
