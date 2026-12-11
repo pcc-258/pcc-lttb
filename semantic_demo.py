@@ -64,7 +64,13 @@ def main() -> None:
     parser.add_argument("--step", type=str, default="15s", help="query_range step")
 
     args = parser.parse_args()
+    try:
+        _run(args)
+    except (FileNotFoundError, OSError, ValueError, RuntimeError) as error:
+        raise SystemExit(f"错误：{error}") from error
 
+
+def _run(args: argparse.Namespace) -> None:
     if args.prom_url and args.query:
         series_list = fetch_matrix_range(
             args.prom_url,
