@@ -10,7 +10,7 @@ from pathlib import Path
 
 from lttb_module import downsample_points
 from plot_lttb_compare import plot_grafana_compare
-from prometheus_series import load_matrix_from_path, points_from_series_entry
+from prometheus_series import load_matrix_from_path, select_series
 from time_series_semantics import metric_title_string
 
 
@@ -56,22 +56,16 @@ def main() -> None:
 
     series_list = load_matrix_from_path(args.input)
     print(f"共 {len(series_list)} 条序列")
-    if not series_list:
-        raise SystemExit("result 为空，没有可绘制的序列")
-    if args.series < 0 or args.series >= len(series_list):
-        raise SystemExit(f"series 下标越界，有效范围 0..{len(series_list) - 1}")
-
-    entry = series_list[args.series]
-    metric = entry.get("metric") or {}
-    points = points_from_series_entry(entry)
+    try:
+        metric, points = select_series(series_list, args.series)
+    except IndexError as exc:
+        raise SystemExit(str(exc))
 
     print(f"序列 {args.series}: {len(points)} 个原始点")
     downsampled = downsample_points(points, args.n_out)
     print(f"LTTB n_out={args.n_out} → {len(downsampled)} 个点")
 
-    title = metric_title_string(metric)
-    if len(title) > 180:
-        title = title[:177] + "..."
+    title = metric_title_string(metric, max_length=180)
 
     plot_grafana_compare(
         points,

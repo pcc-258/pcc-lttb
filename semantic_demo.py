@@ -12,7 +12,7 @@ from pathlib import Path
 from prometheus_series import (
     fetch_matrix_range,
     load_matrix_from_path,
-    points_from_series_entry,
+    select_series,
 )
 from time_series_semantics import metric_title_string, summarize_series
 
@@ -76,18 +76,12 @@ def main() -> None:
     else:
         series_list = load_matrix_from_path(args.input)
 
-    if not series_list:
-        raise SystemExit("无序列数据")
-    if args.series < 0 or args.series >= len(series_list):
-        raise SystemExit(f"series 越界，共 {len(series_list)} 条")
+    try:
+        metric, points = select_series(series_list, args.series)
+    except IndexError as exc:
+        raise SystemExit(str(exc))
 
-    entry = series_list[args.series]
-    metric = entry.get("metric") or {}
-    points = points_from_series_entry(entry)
-
-    title = metric_title_string(metric)
-    if len(title) > 220:
-        title = title[:217] + "..."
+    title = metric_title_string(metric, max_length=220)
 
     text, payload = summarize_series(
         points,
